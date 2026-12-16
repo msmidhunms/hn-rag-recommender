@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.venv/
+.env
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+.DS_Store
+
+# Data is downloaded, never committed. See docs/01-data-collection.md.
+data/
+# Eval reports are regenerated; keep only the committed example under evals/example_report/
+evals/reports/
