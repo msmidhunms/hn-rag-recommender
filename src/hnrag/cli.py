@@ -27,6 +27,42 @@ def cmd_ingest(args) -> None:
     print(json.dumps({"mode": s.data_mode, **stats.__dict__}, indent=2))
 
 
+def cmd_index(args) -> None:
+    from .index import build_index
+
+    s = _settings(args)
+    if args.embedding_backend:
+        s.embedding_backend = args.embedding_backend
+    print(json.dumps(build_index(s), indent=2))
+
+
+def cmd_search(args) -> None:
+    s = _settings(args)
+    if args.provider:
+        s.llm_provider = args.provider
+    if args.no_generate:
+        from .retrieve import Retriever
+
+        hits = Retriever.load(s).search(args.query, k=args.k, mode=args.retriever)
+        for h in hits:
+            c = h.chunk
+            print(f"[{h.rank}] {h.score:.4f}  dense={h.dense_rank} bm25={h.bm25_rank}  {c['story_title']}")
+            print("     " + c["text"][:200].replace("\n", " ") + ("…" if len(c["text"]) > 200 else ""))
+            print("     " + c["url"])
+        return
+    from .pipeline import Recommender
+
+    result = Recommender.load(s).recommend(args.query, k=args.k, retriever=args.retriever)
+    if args.json:
+        print(json.dumps(result, indent=2))
+        return
+    print(result["summary"], "\n")
+    for n, r in enumerate(result["recommendations"], 1):
+        by = f" by {r['author']}" if r.get("author") else ""
+        print(f"{n}. [{r['type']}] {r['title']}{by}  (sources: {r['sources']})")
+        print(f"   {r['why']}")
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="hnrag", description=__doc__)
     p.add_argument("-v", "--verbose", action="store_true")
@@ -41,6 +77,21 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--topic", action="append", help="extra topic to search for (repeatable)")
     sp.add_argument("--sample-stories", type=int, help="threads to keep in sample mode")
     sp.set_defaults(func=cmd_ingest)
+
+    sp = sub.add_parser("index", help="Stage 2: chunk, embed and index the documents")
+    common(sp)
+    sp.add_argument("--embedding-backend", choices=["sentence-transformers", "ollama", "openai", "tfidf"])
+    sp.set_defaults(func=cmd_index)
+
+    sp = sub.add_parser("search", help="Stages 3-4: retrieve (and generate) for a topic")
+    common(sp)
+    sp.add_argument("query")
+    sp.add_argument("-k", type=int, default=None, help="chunks to retrieve")
+    sp.add_argument("--retriever", default="hybrid", choices=["hybrid", "dense", "bm25"])
+    sp.add_argument("--provider", choices=["ollama", "anthropic", "openai", "none"])
+    sp.add_argument("--no-generate", action="store_true", help="show retrieved chunks only")
+    sp.add_argument("--json", action="store_true")
+    sp.set_defaults(func=cmd_search)
 
     return p
 

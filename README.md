@@ -11,9 +11,17 @@ The idea is simple. HN has years of good discussions where people share the book
 3. Store them in a vector index.
 4. When you ask a question, fetch the closest matches (RAG) and give back recommendations with links to the original HN discussions.
 
+## Docs
+
+Detailed notes for each stage are in the [docs](docs/) folder:
+
+1. [Data collection](docs/01_data_collection.md)
+2. [Chunking, resource extraction and indexing](docs/02-chunking-and-indexing.md)
+3. [Retrieval](docs/03-retrieval.md)
+
 ## Status
 
-Still work in progress. Setup and usage steps will be added once the first version is ready.
+Still work in progress. For now, please check the docs above for the commands of each stage.
 
 ## Data
 
