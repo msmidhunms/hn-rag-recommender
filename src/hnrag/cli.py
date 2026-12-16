@@ -81,6 +81,30 @@ def cmd_serve(args) -> None:
     serve(args.host, args.port, s)
 
 
+def cmd_eval(args) -> None:
+    from .evaluation import DEFAULT_TESTSET, run_eval
+
+    s = _settings(args)
+    if args.judge_provider:
+        s.judge_provider = args.judge_provider
+    if args.judge_model:
+        s.judge_model = args.judge_model
+    if args.provider:
+        s.llm_provider = args.provider
+    summary = run_eval(
+        s,
+        testset_path=args.testset or DEFAULT_TESTSET,
+        retrievers=tuple(args.retrievers.split(",")),
+        ragas_retriever=None if args.no_ragas else args.ragas_retriever,
+        generator=args.generator,
+        limit=args.limit,
+        out_dir=args.out,
+        concurrency=args.concurrency,
+    )
+    print(json.dumps(summary, indent=2))
+    print(f"\nReport: {summary['report_dir']}/report.md")
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="hnrag", description=__doc__)
     p.add_argument("-v", "--verbose", action="store_true")
@@ -118,6 +142,21 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--port", type=int, default=8000)
     sp.add_argument("--provider", choices=["ollama", "anthropic", "openai", "none"])
     sp.set_defaults(func=cmd_serve)
+
+    sp = sub.add_parser("eval", help="Stage 6: retrieval + generator evaluation (deterministic + Ragas)")
+    common(sp)
+    sp.add_argument("--testset", help="JSONL test set (default evals/testset.jsonl)")
+    sp.add_argument("--retrievers", default="hybrid,dense,bm25", help="comma list for deterministic metrics")
+    sp.add_argument("--ragas-retriever", default="hybrid", help="retriever mode scored by Ragas")
+    sp.add_argument("--no-ragas", action="store_true", help="deterministic metrics only (no LLM judge)")
+    sp.add_argument("--generator", choices=["llm", "extractive"], help="force a generator")
+    sp.add_argument("--provider", choices=["ollama", "anthropic", "openai", "none"], help="generator provider")
+    sp.add_argument("--judge-provider", choices=["ollama", "anthropic", "openai"])
+    sp.add_argument("--judge-model")
+    sp.add_argument("--limit", type=int, help="first N questions only")
+    sp.add_argument("--concurrency", type=int, default=4, help="parallel judge calls (use 1-2 for Ollama)")
+    sp.add_argument("--out", help="report folder (default evals/reports/<timestamp>)")
+    sp.set_defaults(func=cmd_eval)
 
     return p
 

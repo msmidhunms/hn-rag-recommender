@@ -11,6 +11,7 @@ The idea is simple. HN has years of good discussions where people share the book
 3. Store them in a vector index.
 4. When you ask a question, fetch the closest matches (RAG) and give back recommendations with links to the original HN discussions.
 5. Use it from the command line, or from a small web UI and API (`hnrag serve`).
+6. Check the quality of both retrieval and the generated answers with `hnrag eval` (simple metrics plus Ragas).
 
 ## Docs
 
@@ -21,6 +22,7 @@ Detailed notes for each stage are in the [docs](docs/) folder:
 3. [Retrieval](docs/03-retrieval.md)
 4. [Generation](docs/04-generation.md)
 5. [Web UI and API](docs/05-ui-and-api.md)
+6. [Evaluation](docs/06-evaluation.md), with a sample report in [evals/example_report](evals/example_report/)
 
 ## Status
 

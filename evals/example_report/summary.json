@@ -1,0 +1,50 @@
+{
+  "created_at": "2026-12-16T13:49:41",
+  "data_mode": "sample",
+  "index": "tfidf-lsa",
+  "chunks": 24,
+  "generator": "extractive",
+  "judge": null,
+  "questions": 12,
+  "top_k": 8,
+  "ragas_error": null,
+  "by_retriever": {
+    "hybrid": {
+      "resource_hit@k": 0.5833,
+      "resource_recall@k": 0.3542,
+      "resource_mrr": 0.5,
+      "grounded_rate": 1.0,
+      "reference_coverage": 0.2917,
+      "n_recommendations": 6.0,
+      "context_precision": null,
+      "context_recall": null,
+      "faithfulness": null,
+      "answer_relevancy": null
+    },
+    "dense": {
+      "resource_hit@k": 0.5833,
+      "resource_recall@k": 0.3542,
+      "resource_mrr": 0.5,
+      "grounded_rate": 1.0,
+      "reference_coverage": 0.2917,
+      "n_recommendations": 6.0,
+      "context_precision": null,
+      "context_recall": null,
+      "faithfulness": null,
+      "answer_relevancy": null
+    },
+    "bm25": {
+      "resource_hit@k": 0.5833,
+      "resource_recall@k": 0.3542,
+      "resource_mrr": 0.5,
+      "grounded_rate": 0.6667,
+      "reference_coverage": 0.2917,
+      "n_recommendations": 1.8333,
+      "context_precision": null,
+      "context_recall": null,
+      "faithfulness": null,
+      "answer_relevancy": null
+    }
+  },
+  "seconds": 0.9
+}
