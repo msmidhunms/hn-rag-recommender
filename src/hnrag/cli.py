@@ -23,7 +23,15 @@ def cmd_ingest(args) -> None:
     s = _settings(args)
     if args.sample_stories:
         s.sample_stories = args.sample_stories
-    stats = run_ingest(s, topics=args.topic)
+    fetch = None
+    if args.fixture:  # offline demo: serve API-shaped JSON from a file
+        fixture = json.loads(open(args.fixture).read())
+
+        def fetch(url, params=None):
+            if url.endswith("/search"):
+                return fixture["search"]
+            return fixture["items"][url.rsplit("/", 1)[-1]]
+    stats = run_ingest(s, topics=args.topic, fetch=fetch)
     print(json.dumps({"mode": s.data_mode, **stats.__dict__}, indent=2))
 
 
@@ -76,6 +84,7 @@ def build_parser() -> argparse.ArgumentParser:
     common(sp)
     sp.add_argument("--topic", action="append", help="extra topic to search for (repeatable)")
     sp.add_argument("--sample-stories", type=int, help="threads to keep in sample mode")
+    sp.add_argument("--fixture", help="offline demo: read API-shaped JSON from this file instead of the web")
     sp.set_defaults(func=cmd_ingest)
 
     sp = sub.add_parser("index", help="Stage 2: chunk, embed and index the documents")
