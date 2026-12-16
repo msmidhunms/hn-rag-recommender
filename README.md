@@ -10,6 +10,12 @@ I have also added evaluation, so retrieval and generation are checked separately
 
 *Results for "linear algebra" on the sample data (40 threads, ~11.6k comments) with local `qwen2.5:7b` via Ollama.*
 
+### Demo
+
+[![Demo: searching "machine learning" in the web UI and getting recommendations with their source comments](docs/videos/demo.gif)](docs/videos/demo.mp4)
+
+*A search for "machine learning" over 200 threads (~24.6k comments), played at 2× speed. Click the GIF to open the sharper MP4 version.*
+
 ## How it works
 
 ```
