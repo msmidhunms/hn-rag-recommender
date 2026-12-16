@@ -1,0 +1,50 @@
+{
+  "created_at": "2026-12-17T00:41:17",
+  "data_mode": "sample",
+  "index": "sentence-transformers:BAAI/bge-small-en-v1.5",
+  "chunks": 11620,
+  "generator": "ollama:qwen2.5:7b",
+  "judge": null,
+  "questions": 12,
+  "top_k": 8,
+  "ragas_error": null,
+  "by_retriever": {
+    "hybrid": {
+      "resource_hit@k": 0.9167,
+      "resource_recall@k": 0.4375,
+      "resource_mrr": 0.7292,
+      "grounded_rate": 0.8292,
+      "reference_coverage": 0.4375,
+      "n_recommendations": 5.6667,
+      "context_precision": null,
+      "context_recall": null,
+      "faithfulness": null,
+      "answer_relevancy": null
+    },
+    "dense": {
+      "resource_hit@k": 0.8333,
+      "resource_recall@k": 0.3958,
+      "resource_mrr": 0.7361,
+      "grounded_rate": 0.8889,
+      "reference_coverage": 0.3542,
+      "n_recommendations": 5.5833,
+      "context_precision": null,
+      "context_recall": null,
+      "faithfulness": null,
+      "answer_relevancy": null
+    },
+    "bm25": {
+      "resource_hit@k": 0.8333,
+      "resource_recall@k": 0.3958,
+      "resource_mrr": 0.5361,
+      "grounded_rate": 0.8583,
+      "reference_coverage": 0.3958,
+      "n_recommendations": 5.8333,
+      "context_precision": null,
+      "context_recall": null,
+      "faithfulness": null,
+      "answer_relevancy": null
+    }
+  },
+  "seconds": 1087.4
+}

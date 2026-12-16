@@ -6,6 +6,10 @@ The idea is simple. HN has years of good discussions where people share the book
 
 I have also added evaluation, so retrieval and generation are checked separately, with simple deterministic metrics and [Ragas](https://docs.ragas.io/).
 
+![Web UI showing recommendations for "linear algebra": book cards with citations on the left, the source HN comments on the right](docs/images/ui-screenshot.png)
+
+*Results for "linear algebra" on the sample data (40 threads, ~11.6k comments) with local `qwen2.5:7b` via Ollama.*
+
 ## How it works
 
 ```
@@ -23,6 +27,19 @@ testset ─► deterministic metrics + Ragas (context precision/recall, faithful
 5. Use it from the command line, or from a small web UI and API (`hnrag serve`).
 6. Check the quality of both retrieval and the generated answers with `hnrag eval`.
 
+## Results
+
+First eval on the sample data (40 threads, 12 test topics, local `qwen2.5:7b`, deterministic metrics only):
+
+| | Hybrid (default) | Dense only | BM25 only |
+|---|:---:|:---:|:---:|
+| Topics with at least one expected book retrieved | **11 / 12** | 10 / 12 | 10 / 12 |
+| Expected books found in the top 8 comments | **44%** | 40% | 40% |
+| Recommendations backed by a cited comment | 83% | **89%** | 86% |
+| Expected books in the final answer | **44%** | 35% | 40% |
+
+Hybrid retrieval gives the best coverage, so it stays the default. The weak spots are recall and the "startups" topic, which the sample data barely covers. The full breakdown, per-topic scores and notes are in [evals/sample_report](evals/sample_report/).
+
 ## Docs
 
 Detailed notes for each stage are in the [docs](docs/) folder:
@@ -33,7 +50,7 @@ Detailed notes for each stage are in the [docs](docs/) folder:
 3. [Retrieval](docs/03-retrieval.md)
 4. [Generation](docs/04-generation.md)
 5. [Web UI and API](docs/05-ui-and-api.md)
-6. [Evaluation](docs/06-evaluation.md), with a sample report in [evals/example_report](evals/example_report/)
+6. [Evaluation](docs/06-evaluation.md), with results from a real run in [evals/sample_report](evals/sample_report/)
 
 ## Defaults
 
@@ -130,6 +147,7 @@ src/hnrag/
   evaluation.py   Stage 6  deterministic + Ragas metrics, reports
   cli.py          the `hnrag` command
 evals/testset.jsonl        12 topics with reference answers and resources
+evals/sample_report/       first real eval run, with a readable summary
 evals/example_report/      report format only (synthetic data, no Ragas)
 tests/                     offline tests on a synthetic fixture
 docs/                      one document per stage
@@ -150,7 +168,7 @@ The same tests run on GitHub Actions for every push and pull request.
 
 ## Status
 
-Built and tested offline. It has not yet been run on live HN data with a real embedding model, a real LLM or a real Ragas judge. The first real run will be the quick start above, and the eval report it writes in `evals/reports/` will be the baseline.
+Working end to end on the sample data with a local embedder and a local LLM (see the screenshot and [Results](#results) above). Not done yet: a Ragas run with an LLM judge, and a run on the full data.
 
 ## Data
 
