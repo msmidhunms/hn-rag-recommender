@@ -1,5 +1,8 @@
 # HN Reads: Book and Article Recommendations from Hacker News
 
+[![tests](https://github.com/msmidhunms/hn-rag-recommender/actions/workflows/tests.yml/badge.svg)](https://github.com/msmidhunms/hn-rag-recommender/actions/workflows/tests.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 This is a small project to recommend books, articles, courses, videos and papers, using Hacker News as the data source.
 
 The idea is simple. HN has years of good discussions where people share the books and resources they actually liked. I wanted to pull all that out and make it searchable. You type a topic like "distributed systems", "compilers" or "statistics", and you get back what HN commenters have recommended for it, each with a short reason and links to the comments it came from.
