@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HN Shelf · learning resources from Hacker News</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23e8590c'/><path d='M9 8h3v16H9zM14 8h3v16h-3zM19.5 8.6l2.9-.8 4 15.4-2.9.8z' fill='white'/></svg>">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="HN Shelf home">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7"/><path d="M9 8h3v16H9zM14 8h3v16h-3zM19.5 8.6l2.9-.8 4 15.4-2.9.8z"/></svg>
+      <span>HN Shelf</span>
+    </a>
+    <div class="topbar-right">
+      <span id="status" class="status" title="Index and generator">connecting…</span>
+      <button id="theme" class="icon-btn" aria-label="Toggle dark mode" title="Toggle dark mode">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" id="hero">
+      <h1>What do you want to learn?</h1>
+      <p class="lede">Books, courses and talks that Hacker News readers recommend, with the comments they came from.</p>
+      <form id="search-form" class="search" role="search">
+        <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q" name="q" type="search" autocomplete="off" placeholder="e.g. distributed systems, compilers, statistics" aria-label="Topic" maxlength="200">
+        <kbd class="hint" aria-hidden="true">/</kbd>
+        <button type="submit" class="btn-primary">Recommend</button>
+      </form>
+      <div id="chips" class="chips" aria-label="Suggested topics"></div>
+      <details class="options">
+        <summary>Search options</summary>
+        <div class="option-row">
+          <label>Retriever
+            <select id="opt-retriever">
+              <option value="hybrid">Hybrid (dense + BM25)</option>
+              <option value="dense">Dense only</option>
+              <option value="bm25">BM25 only</option>
+            </select>
+          </label>
+          <label>Generator
+            <select id="opt-generator">
+              <option value="llm">LLM</option>
+              <option value="extractive">Extractive (no LLM)</option>
+            </select>
+          </label>
+          <label>Comments
+            <select id="opt-k"><option>5</option><option selected>8</option><option>12</option></select>
+          </label>
+        </div>
+      </details>
+    </section>
+
+    <div id="banner" class="banner" hidden></div>
+
+    <section id="results" class="results" hidden aria-live="polite">
+      <div class="col-main">
+        <article id="summary" class="summary card"></article>
+        <div class="filters" id="filters" role="tablist" aria-label="Filter by type"></div>
+        <div id="recs" class="recs"></div>
+      </div>
+      <aside class="col-side">
+        <div class="side-head">
+          <h2>From the discussions</h2>
+          <span id="timing" class="muted small"></span>
+        </div>
+        <ol id="sources" class="sources"></ol>
+      </aside>
+    </section>
+
+    <section id="empty" class="empty" hidden></section>
+  </main>
+
+  <footer class="foot">
+    Recommendations come from Hacker News comments retrieved for your topic. Check the linked comments before you buy.
+  </footer>
+
+  <template id="tpl-rec">
+    <article class="rec card">
+      <div class="rec-top">
+        <span class="badge"></span>
+        <span class="grounded" hidden title="The title appears in the cited comment">✓ in sources</span>
+        <span class="ungrounded" hidden title="The title was not found word for word in the cited comment">check source</span>
+      </div>
+      <h3 class="rec-title"></h3>
+      <p class="rec-author muted"></p>
+      <p class="rec-why"></p>
+      <div class="rec-foot">
+        <span class="cites"></span>
+        <span class="mentions muted small"></span>
+        <a class="rec-link" target="_blank" rel="noopener noreferrer" hidden>Open ↗</a>
+      </div>
+    </article>
+  </template>
+
+  <template id="tpl-source">
+    <li class="source">
+      <div class="source-head">
+        <span class="num"></span>
+        <a class="thread" target="_blank" rel="noopener noreferrer"></a>
+      </div>
+      <p class="source-text"></p>
+      <div class="source-meta muted small">
+        <span class="who"></span>
+        <a class="hn-link" target="_blank" rel="noopener noreferrer">comment ↗</a>
+        <span class="ranks"></span>
+      </div>
+    </li>
+  </template>
+
+  <script src="/static/app.js" type="module"></script>
+</body>
+</html>

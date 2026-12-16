@@ -71,6 +71,16 @@ def cmd_search(args) -> None:
         print(f"   {r['why']}")
 
 
+def cmd_serve(args) -> None:
+    from .api import serve
+
+    s = _settings(args)
+    if args.provider:
+        s.llm_provider = args.provider
+    print(f"HN Shelf on http://{args.host}:{args.port}  (mode={s.data_mode}, llm={s.llm_provider})")
+    serve(args.host, args.port, s)
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="hnrag", description=__doc__)
     p.add_argument("-v", "--verbose", action="store_true")
@@ -101,6 +111,13 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--no-generate", action="store_true", help="show retrieved chunks only")
     sp.add_argument("--json", action="store_true")
     sp.set_defaults(func=cmd_search)
+
+    sp = sub.add_parser("serve", help="Stage 5: run the web UI and API")
+    common(sp)
+    sp.add_argument("--host", default="127.0.0.1")
+    sp.add_argument("--port", type=int, default=8000)
+    sp.add_argument("--provider", choices=["ollama", "anthropic", "openai", "none"])
+    sp.set_defaults(func=cmd_serve)
 
     return p
 

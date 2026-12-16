@@ -10,6 +10,7 @@ The idea is simple. HN has years of good discussions where people share the book
 2. Pick out the books and article links that people are recommending.
 3. Store them in a vector index.
 4. When you ask a question, fetch the closest matches (RAG) and give back recommendations with links to the original HN discussions.
+5. Use it from the command line, or from a small web UI and API (`hnrag serve`).
 
 ## Docs
 
@@ -18,6 +19,8 @@ Detailed notes for each stage are in the [docs](docs/) folder:
 1. [Data collection](docs/01_data_collection.md)
 2. [Chunking, resource extraction and indexing](docs/02-chunking-and-indexing.md)
 3. [Retrieval](docs/03-retrieval.md)
+4. [Generation](docs/04-generation.md)
+5. [Web UI and API](docs/05-ui-and-api.md)
 
 ## Status
 
