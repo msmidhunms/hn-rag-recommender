@@ -21,3 +21,15 @@ jobs:
       # tests are offline (fixture + tfidf), so no secrets or model downloads needed
       - run: pip install -e ".[dev]"
       - run: pytest
+
+  # runs the Ragas / judge tests the job above skips; stub judge + faked HTTP, so still no keys
+  test-eval:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -e ".[dev,eval]"
+      - run: pytest -rs
