@@ -2,6 +2,8 @@
 
 [![tests](https://github.com/msmidhunms/hn-rag-recommender/actions/workflows/tests.yml/badge.svg)](https://github.com/msmidhunms/hn-rag-recommender/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Python](https://img.shields.io/badge/python-3.10%2B-blue.svg)
+[![Evals](https://img.shields.io/badge/evals-Ragas-orange.svg)](evals/sample_report/)
 
 This is a small project to recommend books, articles, courses, videos and papers, using Hacker News as the data source.
 
