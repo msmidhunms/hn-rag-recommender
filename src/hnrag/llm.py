@@ -4,6 +4,7 @@ Providers:
   ollama     local, default. `ollama pull qwen2.5:7b` (≈4.7 GB, fine on a 16 GB M4 Air)
   anthropic  ANTHROPIC_API_KEY
   openai     OPENAI_API_KEY
+  gemini     GEMINI_API_KEY (Google's OpenAI-compatible endpoint)
   none       no LLM; the extractive generator is used instead
 """
 
@@ -14,6 +15,10 @@ import os
 import httpx
 
 from .config import Settings
+
+
+OPENAI_URL = "https://api.openai.com/v1"
+GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/openai"
 
 
 class LLMError(RuntimeError):
@@ -38,8 +43,12 @@ class LLM:
                 return self._ollama(system, user, json_mode, temperature, max_tokens)
             if self.provider == "openai":
                 return self._openai(system, user, json_mode, temperature, max_tokens)
+            if self.provider == "gemini":
+                # json_mode off: Gemini's compat layer does not document json_object; the parser finds the JSON
+                return self._openai(system, user, False, temperature, max_tokens,
+                                    url=GEMINI_URL, key_env="GEMINI_API_KEY")
             if self.provider == "anthropic":
-                return self._anthropic(system, user, temperature, max_tokens)
+                return self._anthropic(system, user, max_tokens)
         except httpx.HTTPError as exc:
             raise LLMError(f"{self.provider} request failed: {exc}") from exc
         raise LLMError(f"unknown provider {self.provider!r}")
@@ -57,8 +66,9 @@ class LLM:
         r.raise_for_status()
         return r.json()["message"]["content"]
 
-    def _openai(self, system, user, json_mode, temperature, max_tokens):
-        key = os.environ.get("OPENAI_API_KEY") or _missing("OPENAI_API_KEY")
+    def _openai(self, system, user, json_mode, temperature, max_tokens,
+                url=OPENAI_URL, key_env="OPENAI_API_KEY"):
+        key = os.environ.get(key_env) or _missing(key_env)
         body = {
             "model": self.model,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
@@ -67,18 +77,18 @@ class LLM:
         }
         if json_mode:
             body["response_format"] = {"type": "json_object"}
-        r = httpx.post("https://api.openai.com/v1/chat/completions", json=body, timeout=self.timeout,
+        r = httpx.post(f"{url}/chat/completions", json=body, timeout=self.timeout,
                        headers={"Authorization": f"Bearer {key}"})
         r.raise_for_status()
         return r.json()["choices"][0]["message"]["content"]
 
-    def _anthropic(self, system, user, temperature, max_tokens):
+    def _anthropic(self, system, user, max_tokens):
         key = os.environ.get("ANTHROPIC_API_KEY") or _missing("ANTHROPIC_API_KEY")
         body = {
             "model": self.model,
             "system": system,
-            "max_tokens": max_tokens,
-            "temperature": temperature,
+            # current Claude models always think and reject `temperature`; thinking shares max_tokens
+            "max_tokens": max(max_tokens, 16000),
             "messages": [{"role": "user", "content": user}],
         }
         r = httpx.post("https://api.anthropic.com/v1/messages", json=body, timeout=self.timeout,

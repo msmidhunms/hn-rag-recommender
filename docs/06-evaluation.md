@@ -57,7 +57,8 @@ with `await metric.ascore(...)`:
 |---|---|---|
 | `openai` | `gpt-4o-mini` by default | `text-embedding-3-small` |
 | `ollama` | your Ollama model via its OpenAI-compatible endpoint | `nomic-embed-text` via Ollama (`ollama pull nomic-embed-text`) |
-| `anthropic` | `claude-sonnet-4-5` by default | local `BAAI/bge-small-en-v1.5` (sentence-transformers) |
+| `anthropic` | `claude-opus-5-5` by default | local `BAAI/bge-small-en-v1.5` (sentence-transformers) |
+| `gemini` | `gemini-3.8-flash` by default, via Google's OpenAI-compatible endpoint | `gemini-embedding-001` |
 
 A 7B local judge works but is noisy, and it sometimes fails Ragas' structured
 outputs; use `--concurrency 1` with Ollama. For numbers you will compare
@@ -110,5 +111,5 @@ HNRAG_LLM_PROVIDER=ollama hnrag eval --judge-provider ollama --concurrency 1   #
 `tests/test_evaluation.py` runs the whole eval on the synthetic fixture with a
 stub Ragas judge (an `InstructorBaseRagasLLM` that fills each response model
 with defaults). That proves the wiring into Ragas 0.4 (metric signatures, async
-scoring, report writing), not judge quality. The judge construction for
-OpenAI, Ollama and Anthropic is checked without network calls.
+scoring, report writing), not judge quality. `tests/test_llm.py` checks that the
+Gemini and Anthropic judges build without network calls.

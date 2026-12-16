@@ -1,7 +1,7 @@
 # Stage 5 — Web UI and API
 
 Code: [`api.py`](../src/hnrag/api.py), [`static/`](../src/hnrag/static/)
-Command: `hnrag serve [--port 8000] [--provider ollama|anthropic|openai|none]` → http://127.0.0.1:8000
+Command: `hnrag serve [--port 8000] [--provider ollama|anthropic|openai|gemini|none]` → http://127.0.0.1:8000
 
 ## API
 

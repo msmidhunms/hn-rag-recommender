@@ -91,7 +91,8 @@ class Settings:
 DEFAULT_MODELS = {
     "ollama": "qwen2.5:7b",
     "openai": "gpt-4o-mini",
-    "anthropic": "claude-sonnet-4-5",
+    "anthropic": "claude-opus-5-5",
+    "gemini": "gemini-3.8-flash",
     "none": "",
 }
 

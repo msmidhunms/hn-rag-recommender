@@ -94,7 +94,7 @@ def make_judge(settings: Settings):
 
     provider = settings.judge_provider or settings.llm_provider
     if provider == "none":
-        raise RuntimeError("Ragas needs an LLM judge. Set HNRAG_JUDGE_PROVIDER (ollama, openai or anthropic).")
+        raise RuntimeError("Ragas needs an LLM judge. Set HNRAG_JUDGE_PROVIDER (ollama, openai, anthropic or gemini).")
     from .config import DEFAULT_MODELS
 
     model = settings.judge_model or (settings.llm_model if provider == settings.llm_provider else "") \
@@ -116,6 +116,23 @@ def make_judge(settings: Settings):
         client = AsyncOpenAI(base_url=settings.ollama_host.rstrip("/") + "/v1", api_key="ollama")
         llm = llm_factory(model, provider="openai", client=client, mode=instructor.Mode.JSON)
         return llm, OpenAIEmbeddings(client=client, model="nomic-embed-text")
+
+    if provider == "gemini":
+        import os
+
+        import instructor
+        from openai import AsyncOpenAI
+        from ragas.embeddings import OpenAIEmbeddings
+
+        from .llm import GEMINI_URL
+
+        key = os.environ.get("GEMINI_API_KEY")
+        if not key:
+            raise RuntimeError("GEMINI_API_KEY is not set (see .env.example)")
+        client = AsyncOpenAI(base_url=GEMINI_URL, api_key=key)
+        # MD_JSON: plain prompting, since forced tool_choice / json_object are not documented for Gemini's compat layer
+        llm = llm_factory(model, provider="openai", client=client, mode=instructor.Mode.MD_JSON)
+        return llm, OpenAIEmbeddings(client=client, model="gemini-embedding-001")
 
     if provider == "anthropic":
         from anthropic import AsyncAnthropic

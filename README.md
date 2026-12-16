@@ -46,8 +46,8 @@ Everything runs locally by default, and you can change any of it in `.env`.
 | Embeddings | `BAAI/bge-small-en-v1.5` via sentence-transformers (uses Apple GPU/MPS) | Ollama `nomic-embed-text`, OpenAI `text-embedding-3-small`, offline `tfidf` |
 | Vector store | numpy matrix + BM25 (`rank-bm25`) on disk | FAISS/LanceDB later, if the data grows too big |
 | Retrieval | hybrid dense + BM25, reciprocal rank fusion, top 8 | `dense`, `bm25` |
-| Generator LLM | Ollama `qwen2.5:7b` | Anthropic, OpenAI, or `none` (extractive, no LLM) |
-| Ragas judge | same as the generator | any of the three; a hosted model gives steadier scores |
+| Generator LLM | Ollama `qwen2.5:7b` | Claude (Anthropic), OpenAI, Gemini, or `none` (extractive, no LLM) |
+| Ragas judge | same as the generator | Ollama, OpenAI, Claude or Gemini; a hosted model gives steadier scores |
 | UI | FastAPI + one HTML page, no build step | – |
 
 ## Quick start
@@ -70,7 +70,9 @@ hnrag -v index             # Stage 2: chunk + embed (downloads bge-small once, a
 hnrag search "compilers"   # Stages 3-4 in the terminal
 hnrag serve                # Stage 5: open http://127.0.0.1:8000
 hnrag eval --no-ragas      # Stage 6, free and fast
-hnrag eval --judge-provider openai   # Stage 6 with Ragas (needs OPENAI_API_KEY)
+hnrag eval --judge-provider openai      # Stage 6 with Ragas, OpenAI judge (needs OPENAI_API_KEY)
+hnrag eval --judge-provider anthropic   # same, Claude judge (needs ANTHROPIC_API_KEY)
+hnrag eval --judge-provider gemini      # same, Gemini judge (needs GEMINI_API_KEY)
 ```
 
 Don't have Ollama or any API keys? Set `HNRAG_LLM_PROVIDER=none` and it will use the extractive generator instead of an LLM.
@@ -102,10 +104,10 @@ You can also add threads for specific topics with `--topic`, for example: `hnrag
 | `HNRAG_EMBEDDING_BACKEND` | `sentence-transformers` | `sentence-transformers`, `ollama`, `openai`, `tfidf` |
 | `HNRAG_EMBEDDING_MODEL` | `BAAI/bge-small-en-v1.5` | model for that backend |
 | `HNRAG_TOP_K` | `8` | number of comments given to the generator |
-| `HNRAG_LLM_PROVIDER` | `ollama` | `ollama`, `anthropic`, `openai`, `none` |
-| `HNRAG_LLM_MODEL` | depends on provider | e.g. `qwen2.5:7b`, `gpt-4o-mini` |
+| `HNRAG_LLM_PROVIDER` | `ollama` | `ollama`, `anthropic` (Claude), `openai`, `gemini`, `none` |
+| `HNRAG_LLM_MODEL` | depends on provider | e.g. `qwen2.5:7b`, `claude-opus-5-5`, `gpt-4o-mini`, `gemini-3.8-flash` |
 | `OLLAMA_HOST` | `http://localhost:11434` | Ollama server |
-| `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` | – | only for those providers; read from the environment, never stored in the repo |
+| `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY` | – | only for those providers; read from the environment, never stored in the repo |
 | `HNRAG_JUDGE_PROVIDER`, `HNRAG_JUDGE_MODEL` | same as generator | Ragas judge |
 
 ## Project layout
@@ -120,7 +122,7 @@ src/hnrag/
   embeddings.py   Stage 2  sentence-transformers | ollama | openai | tfidf
   index.py        Stage 2  numpy vectors + BM25 on disk
   retrieve.py     Stage 3  hybrid RRF retrieval
-  llm.py          Stage 4  Ollama / Anthropic / OpenAI over HTTP
+  llm.py          Stage 4  Ollama / Anthropic / OpenAI / Gemini over HTTP
   generate.py     Stage 4  cited JSON generation, validation, extractive fallback
   pipeline.py     retrieve → generate → enrich
   api.py          Stage 5  FastAPI

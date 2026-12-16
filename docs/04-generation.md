@@ -1,7 +1,7 @@
 # Stage 4 — Generation
 
 Code: [`generate.py`](../src/hnrag/generate.py), [`llm.py`](../src/hnrag/llm.py), [`pipeline.py`](../src/hnrag/pipeline.py)
-Command: `hnrag search "compilers" [--provider ollama|anthropic|openai|none] [--json]`
+Command: `hnrag search "compilers" [--provider ollama|anthropic|openai|gemini|none] [--json]`
 
 ## What the generator produces
 
@@ -59,8 +59,9 @@ is the baseline in the eval and a safe fallback.
 | `HNRAG_LLM_PROVIDER` | Default `HNRAG_LLM_MODEL` | Needs |
 |---|---|---|
 | `ollama` (default) | `qwen2.5:7b` | `ollama serve` and `ollama pull qwen2.5:7b` (~4.7 GB; comfortable on a 16 GB M4 Air) |
-| `anthropic` | `claude-sonnet-4-5` | `ANTHROPIC_API_KEY` |
+| `anthropic` | `claude-opus-5-5` | `ANTHROPIC_API_KEY` |
 | `openai` | `gpt-4o-mini` | `OPENAI_API_KEY` |
+| `gemini` | `gemini-3.8-flash` | `GEMINI_API_KEY` (Google's OpenAI-compatible endpoint) |
 | `none` | – | nothing |
 
 Ollama runs with `format: json` and an 8k context, enough for 8 comments. Any
