@@ -1,22 +1,33 @@
 # HN Reads: Book and Article Recommendations from Hacker News
 
-This is a small project to recommend books and articles, using Hacker News as the data source.
+This is a small project to recommend books, articles, courses, videos and papers, using Hacker News as the data source.
 
-The idea is simple. HN has years of good discussions where people share the books and articles they actually liked. I wanted to pull all that out and make it searchable, so you can ask something like "good books on distributed systems" and get back suggestions that real people on HN have recommended, along with the threads they came from.
+The idea is simple. HN has years of good discussions where people share the books and resources they actually liked. I wanted to pull all that out and make it searchable. You type a topic like "distributed systems", "compilers" or "statistics", and you get back what HN commenters have recommended for it, each with a short reason and links to the comments it came from.
+
+I have also added evaluation, so retrieval and generation are checked separately, with simple deterministic metrics and [Ragas](https://docs.ragas.io/).
 
 ## How it works
 
-1. Fetch stories and comments from Hacker News.
-2. Pick out the books and article links that people are recommending.
-3. Store them in a vector index.
-4. When you ask a question, fetch the closest matches (RAG) and give back recommendations with links to the original HN discussions.
+```
+HN Ask threads ─► ingest ─► chunk + tag resources ─► embed ─► index
+                                                               │
+topic ─► hybrid retrieve (dense + BM25, RRF) ─► LLM with citations ─► UI / API
+                                                               │
+testset ─► deterministic metrics + Ragas (context precision/recall, faithfulness, relevancy) ─► report
+```
+
+1. Download "Ask HN" threads where people ask for books and resources, with all their comments.
+2. Split the comments into chunks and tag the books, courses, videos and papers mentioned in them.
+3. Embed the chunks and store them in a small on-disk index (vectors + BM25).
+4. For a topic, fetch the closest comments (dense + BM25, merged with reciprocal rank fusion) and ask an LLM to give recommendations with citations.
 5. Use it from the command line, or from a small web UI and API (`hnrag serve`).
-6. Check the quality of both retrieval and the generated answers with `hnrag eval` (simple metrics plus Ragas).
+6. Check the quality of both retrieval and the generated answers with `hnrag eval`.
 
 ## Docs
 
 Detailed notes for each stage are in the [docs](docs/) folder:
 
+0. [Architecture](docs/00-architecture.md)
 1. [Data collection](docs/01_data_collection.md)
 2. [Chunking, resource extraction and indexing](docs/02-chunking-and-indexing.md)
 3. [Retrieval](docs/03-retrieval.md)
@@ -24,9 +35,120 @@ Detailed notes for each stage are in the [docs](docs/) folder:
 5. [Web UI and API](docs/05-ui-and-api.md)
 6. [Evaluation](docs/06-evaluation.md), with a sample report in [evals/example_report](evals/example_report/)
 
+## Defaults
+
+Everything runs locally by default, and you can change any of it in `.env`.
+
+| Piece | Default | Other options |
+|---|---|---|
+| Data source | HN Algolia API, "Ask HN" threads asking for books/resources, all comments | – |
+| Data mode | `sample` (40 largest threads) | `full` (every matching thread) |
+| Embeddings | `BAAI/bge-small-en-v1.5` via sentence-transformers (uses Apple GPU/MPS) | Ollama `nomic-embed-text`, OpenAI `text-embedding-3-small`, offline `tfidf` |
+| Vector store | numpy matrix + BM25 (`rank-bm25`) on disk | FAISS/LanceDB later, if the data grows too big |
+| Retrieval | hybrid dense + BM25, reciprocal rank fusion, top 8 | `dense`, `bm25` |
+| Generator LLM | Ollama `qwen2.5:7b` | Anthropic, OpenAI, or `none` (extractive, no LLM) |
+| Ragas judge | same as the generator | any of the three; a hosted model gives steadier scores |
+| UI | FastAPI + one HTML page, no build step | – |
+
+## Quick start
+
+I use a MacBook (Apple Silicon), so these steps are for that. Linux should be almost the same.
+
+```bash
+git clone https://github.com/msmidhunms/hn-rag-recommender.git
+cd hn-rag-recommender
+python3 -m venv .venv && source .venv/bin/activate
+pip install -e ".[all]"
+cp .env.example .env                 # change providers / keys if you want
+
+# local LLM (the default generator)
+brew install ollama && ollama serve &   # or just open the Ollama app
+ollama pull qwen2.5:7b
+
+hnrag -v ingest            # Stage 1: download the sample (takes a few minutes)
+hnrag -v index             # Stage 2: chunk + embed (downloads bge-small once, around 130 MB)
+hnrag search "compilers"   # Stages 3-4 in the terminal
+hnrag serve                # Stage 5: open http://127.0.0.1:8000
+hnrag eval --no-ragas      # Stage 6, free and fast
+hnrag eval --judge-provider openai   # Stage 6 with Ragas (needs OPENAI_API_KEY)
+```
+
+Don't have Ollama or any API keys? Set `HNRAG_LLM_PROVIDER=none` and it will use the extractive generator instead of an LLM.
+
+Just want to see the UI without any network? Run `make demo`. It uses the synthetic test data, the tfidf embedder and no LLM.
+
+## Sample data vs full data
+
+Use the sample for development and evals, and the full data on a server.
+
+```bash
+hnrag ingest --mode sample   # default: small and reproducible, used by evals
+hnrag ingest --mode full     # everything; goes year by year to get past Algolia's 1,000-hit limit
+HNRAG_DATA_MODE=full hnrag index && HNRAG_DATA_MODE=full hnrag serve --host 0.0.0.0
+```
+
+Each mode has its own folder (`data/sample/`, `data/full/`), and every command reads `HNRAG_DATA_MODE`, so switching is just one setting. Downloads are cached per thread, so if it stops in between, it will continue from where it left off. The `data/` folder is never committed. On a server, keep `data/full/` on a persistent volume.
+
+You can also add threads for specific topics with `--topic`, for example: `hnrag ingest --topic rust --topic "machine learning"`.
+
+## Configuration
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `HNRAG_DATA_MODE` | `sample` | `sample` or `full` |
+| `HNRAG_DATA_DIR` | `data` | data root folder |
+| `HNRAG_SAMPLE_STORIES` | `40` | threads kept in sample mode |
+| `HNRAG_MIN_COMMENTS` | `20` | threads with fewer comments are skipped |
+| `HNRAG_EMBEDDING_BACKEND` | `sentence-transformers` | `sentence-transformers`, `ollama`, `openai`, `tfidf` |
+| `HNRAG_EMBEDDING_MODEL` | `BAAI/bge-small-en-v1.5` | model for that backend |
+| `HNRAG_TOP_K` | `8` | number of comments given to the generator |
+| `HNRAG_LLM_PROVIDER` | `ollama` | `ollama`, `anthropic`, `openai`, `none` |
+| `HNRAG_LLM_MODEL` | depends on provider | e.g. `qwen2.5:7b`, `gpt-4o-mini` |
+| `OLLAMA_HOST` | `http://localhost:11434` | Ollama server |
+| `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` | – | only for those providers; read from the environment, never stored in the repo |
+| `HNRAG_JUDGE_PROVIDER`, `HNRAG_JUDGE_MODEL` | same as generator | Ragas judge |
+
+## Project layout
+
+```
+src/hnrag/
+  config.py       settings from env
+  ingest.py       Stage 1  HN Algolia download (sample/full)
+  text.py         HTML → text, keeping links, anchor text, italics
+  chunking.py     Stage 2  comment chunks with thread title
+  resources.py    Stage 2  book/course/video/paper tagging
+  embeddings.py   Stage 2  sentence-transformers | ollama | openai | tfidf
+  index.py        Stage 2  numpy vectors + BM25 on disk
+  retrieve.py     Stage 3  hybrid RRF retrieval
+  llm.py          Stage 4  Ollama / Anthropic / OpenAI over HTTP
+  generate.py     Stage 4  cited JSON generation, validation, extractive fallback
+  pipeline.py     retrieve → generate → enrich
+  api.py          Stage 5  FastAPI
+  static/         Stage 5  UI (index.html, styles.css, app.js)
+  evaluation.py   Stage 6  deterministic + Ragas metrics, reports
+  cli.py          the `hnrag` command
+evals/testset.jsonl        12 topics with reference answers and resources
+evals/example_report/      report format only (synthetic data, no Ragas)
+tests/                     offline tests on a synthetic fixture
+docs/                      one document per stage
+```
+
+## Tests
+
+```bash
+pip install -e ".[dev]"
+pytest
+```
+
+The tests run fully offline, so no API keys, internet or model downloads are needed. They use `tests/fixtures/synthetic_hn.json`, a small hand-written fixture in the same shape as the Algolia API (it is not real HN data), along with the tfidf embedder and the extractive generator.
+
+The Ragas path is tested end to end with a stub judge, but that test runs only when Ragas is installed (`pip install -e ".[all]"`). Otherwise it is skipped.
+
+The same tests run on GitHub Actions for every push and pull request.
+
 ## Status
 
-Still work in progress. For now, please check the docs above for the commands of each stage.
+Built and tested offline. It has not yet been run on live HN data with a real embedding model, a real LLM or a real Ragas judge. The first real run will be the quick start above, and the eval report it writes in `evals/reports/` will be the baseline.
 
 ## Data
 

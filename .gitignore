@@ -12,3 +12,4 @@ build/
 data/
 # Eval reports are regenerated; keep only the committed example under evals/example_report/
 evals/reports/
+data-demo/
