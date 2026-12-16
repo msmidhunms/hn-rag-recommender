@@ -209,6 +209,7 @@ def _doc(node: dict, story_id: str, title: str, c, depth: int, kind: str) -> dic
         "text": c.text,
         "links": c.links,
         "emphasis": c.emphasis,
+        "link_text": c.link_text,
         "url": HN_ITEM_URL.format(id=nid),
         "story_url": HN_ITEM_URL.format(id=story_id),
     }

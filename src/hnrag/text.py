@@ -21,6 +21,8 @@ class CleanText:
     text: str
     links: list[str] = field(default_factory=list)
     emphasis: list[str] = field(default_factory=list)
+    # anchor text for links whose text is not just the URL itself
+    link_text: dict[str, str] = field(default_factory=dict)
 
 
 class _HNParser(HTMLParser):
@@ -31,6 +33,9 @@ class _HNParser(HTMLParser):
         self.emphasis: list[str] = []
         self._in_i = 0
         self._i_buf: list[str] = []
+        self._href: str | None = None
+        self._a_buf: list[str] = []
+        self.link_text: dict[str, str] = {}
 
     def handle_starttag(self, tag, attrs):
         if tag == "p":
@@ -41,6 +46,7 @@ class _HNParser(HTMLParser):
             href = dict(attrs).get("href")
             if href:
                 self.links.append(href)
+                self._href, self._a_buf = href, []
         elif tag in ("i", "em"):
             self._in_i += 1
             self._i_buf = []
@@ -48,6 +54,11 @@ class _HNParser(HTMLParser):
             self.parts.append("\n")
 
     def handle_endtag(self, tag):
+        if tag == "a" and self._href:
+            label = "".join(self._a_buf).strip()
+            if label and not label.startswith("http") and label not in self._href:
+                self.link_text[self._href] = label
+            self._href = None
         if tag in ("i", "em") and self._in_i:
             self._in_i -= 1
             phrase = "".join(self._i_buf).strip()
@@ -58,6 +69,8 @@ class _HNParser(HTMLParser):
 
     def handle_data(self, data):
         self.parts.append(data)
+        if self._href:
+            self._a_buf.append(data)
         if self._in_i:
             self._i_buf.append(data)
 
@@ -80,4 +93,4 @@ def clean_html(raw: str | None) -> CleanText:
     # de-duplicate while keeping order
     links = list(dict.fromkeys(parser.links))
     emphasis = list(dict.fromkeys(parser.emphasis))
-    return CleanText(text=text, links=links, emphasis=emphasis)
+    return CleanText(text=text, links=links, emphasis=emphasis, link_text=parser.link_text)
